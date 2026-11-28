@@ -5,6 +5,6 @@
 $ErrorActionPreference = "Stop"
 
 python -m pip install --quiet pyinstaller
-python -m PyInstaller --onefile --windowed --name "Trozovka Notes" main.py
+python -m PyInstaller --onefile --windowed --icon assets\app.ico --name "Trozovka Notes" main.py
 
 Write-Host "Built: dist\Trozovka Notes.exe"
