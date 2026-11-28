@@ -1,4 +1,4 @@
-# Trozovka Notes
+# Simple Sticky Notes
 
 A Windows desktop app for frameless, always-on-top sticky notes — they float
 above every other window, like the built-in Windows Sticky Notes, but with
@@ -8,7 +8,7 @@ open-source alternatives combined a redistributable license with that
 feature set — see [Design notes](#design-notes) for what was evaluated and
 why this wasn't forked from any of them.
 
-![Trozovka Notes screenshot](docs/screenshot.png)
+![Simple Sticky Notes screenshot](docs/screenshot.png)
 
 ## Tech stack
 
@@ -16,8 +16,8 @@ why this wasn't forked from any of them.
   the rest of this author's projects, and over Tkinter for far easier
   rich-text (`QTextEdit`) and modern styling support.
 - No database, no cloud sync, no account, no Docker — notes are stored in a
-  local `notes_data.json` (source runs) or `%LOCALAPPDATA%\Trozovka Notes\`
-  (packaged `.exe`).
+  local `notes_data.json` (source runs) or `%LOCALAPPDATA%\Simple Sticky Notes\`
+  (packaged `.exe`). Notes saved by older versions are copied over automatically on first start.
 
 **Why this must run as a native Windows process:** "always on top of any
 app" is an OS-level window property. A Linux GUI app (even via WSLg) can
@@ -32,7 +32,7 @@ working**; use source if you want to read or modify the code.
 
 ### Option A: Download (recommended for just trying it out)
 
-Grab `Trozovka Notes.exe` from the [latest release](https://github.com/Trozovka/Trozovka-Notes/releases/latest)
+Grab `Simple Sticky Notes.exe` from the [latest release](https://github.com/Trozovka/simple-sticky-notes/releases/latest)
 and double-click it — no Python install required.
 
 It's an unsigned executable, so on first run Windows SmartScreen may show
@@ -44,14 +44,14 @@ Requires Python 3.12+ **installed on Windows** (not inside WSL/Linux — see
 "Tech stack" above).
 
 ```
-git clone https://github.com/Trozovka/Trozovka-Notes.git
-cd Trozovka-Notes
+git clone https://github.com/Trozovka/simple-sticky-notes.git
+cd simple-sticky-notes
 pip install -r requirements.txt
 python main.py
 ```
 
 To build your own `.exe` instead of downloading the release, run
-`build-exe.ps1` — output lands in `dist\Trozovka Notes.exe`.
+`build-exe.ps1` — output lands in `dist\Simple Sticky Notes.exe`.
 
 Either way, the app has no window chrome in the taskbar by design (it's a
 floating utility, like the real Sticky Notes) — use the tray icon in the
@@ -60,7 +60,7 @@ notification area to create new notes or bring all notes to the front.
 ### Desktop shortcut
 
 Run `create-desktop-shortcut.ps1` once from Windows PowerShell to add a
-"Trozovka Notes" icon to the Desktop — double-click it to launch the app.
+"Simple Sticky Notes" icon to the Desktop — double-click it to launch the app.
 `remove-desktop-shortcut.ps1` deletes it again.
 
 This is launch-on-demand only, by design: an earlier version of this script
@@ -98,8 +98,8 @@ general architecture (not its code).
 
 ## Author
 
-**[Trozovka](https://github.com/Trozovka) (John Winsome Munar)**
+**John Winsome Munar, Master Mariner**
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Trozovka (John Winsome Munar).
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 John Winsome Munar.

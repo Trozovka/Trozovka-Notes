@@ -207,7 +207,7 @@ class SettingsDialog(QDialog):
         layout.addWidget(buttons)
 
     def _open_help(self):
-        webbrowser.open("https://github.com/Trozovka/Trozovka-Notes/issues")
+        webbrowser.open("https://github.com/Trozovka/simple-sticky-notes/issues")
 
     def _accept(self):
         self._on_change(
@@ -223,7 +223,7 @@ class AboutDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowFlags(self.windowFlags() | Qt.WindowStaysOnTopHint)
-        self.setWindowTitle("About Trozovka Notes")
+        self.setWindowTitle("About Simple Sticky Notes")
         self.setFixedWidth(320)
 
         layout = QVBoxLayout(self)
@@ -240,7 +240,8 @@ class AboutDialog(QDialog):
         layout.addWidget(caption)
 
         body = QLabel(
-            "Trozovka Notes is a free, open-source project built by Trozovka — "
+            "Simple Sticky Notes is a free, open-source project by John Winsome Munar, "
+            "Master Mariner — "
             "no ads, no tracking, no account required. Just notes, on your "
             "desktop, the way they should be."
         )
@@ -249,8 +250,8 @@ class AboutDialog(QDialog):
         layout.addWidget(body)
 
         link = QLabel(
-            '<a href="https://github.com/Trozovka/Trozovka-Notes">'
-            "github.com/Trozovka/Trozovka-Notes</a>"
+            '<a href="https://github.com/Trozovka/simple-sticky-notes">'
+            "Source code on GitHub</a>"
         )
         link.setOpenExternalLinks(True)
         link.setAlignment(Qt.AlignCenter)

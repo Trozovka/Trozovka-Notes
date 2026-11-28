@@ -1,4 +1,4 @@
-# Creates a "Trozovka Notes" shortcut on the Desktop so you can launch the
+# Creates a "Simple Sticky Notes" shortcut on the Desktop so you can launch the
 # app on demand by double-clicking it. Does NOT add anything to Windows
 # Startup — auto-launching at login is what tripped Bitdefender's behavior
 # blocker (silently registering a background process at boot looks like
@@ -18,15 +18,15 @@ if (-not (Test-Path $pythonw)) {
 }
 
 $desktopDir = [Environment]::GetFolderPath("Desktop")
-$shortcutPath = Join-Path $desktopDir "Trozovka Notes.lnk"
+$shortcutPath = Join-Path $desktopDir "Simple Sticky Notes.lnk"
 
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
 $shortcut.TargetPath = $pythonw
 $shortcut.Arguments = "`"$mainScript`""
 $shortcut.WorkingDirectory = $repoRoot
-$shortcut.Description = "Trozovka Notes - desktop sticky notes"
+$shortcut.Description = "Simple Sticky Notes - desktop sticky notes"
 $shortcut.Save()
 
 Write-Host "Desktop shortcut created: $shortcutPath"
-Write-Host "Double-click it any time to launch Trozovka Notes."
+Write-Host "Double-click it any time to launch Simple Sticky Notes."

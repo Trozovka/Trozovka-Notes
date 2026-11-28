@@ -2,7 +2,7 @@
 # Run from Windows PowerShell: .\remove-desktop-shortcut.ps1
 
 $desktopDir = [Environment]::GetFolderPath("Desktop")
-$shortcutPath = Join-Path $desktopDir "Trozovka Notes.lnk"
+$shortcutPath = Join-Path $desktopDir "Simple Sticky Notes.lnk"
 
 if (Test-Path $shortcutPath) {
     Remove-Item $shortcutPath

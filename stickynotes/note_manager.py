@@ -53,7 +53,7 @@ class NoteManager:
 
     def _build_tray(self):
         self.tray = QSystemTrayIcon(_tray_icon())
-        self.tray.setToolTip("Trozovka Notes")
+        self.tray.setToolTip("Simple Sticky Notes")
 
         menu = QMenu()
         new_action = QAction("New Note", menu)

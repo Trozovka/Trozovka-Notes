@@ -2,6 +2,7 @@
 
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -15,9 +16,19 @@ def _default_data_path() -> Path:
     if getattr(sys, "frozen", False):
         # PyInstaller onefile: __file__ points into a temp extraction dir
         # that's wiped after each run, so notes must live somewhere durable.
-        base = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Trozovka Notes"
+        root = Path(os.environ.get("LOCALAPPDATA", Path.home()))
+        base = root / "Simple Sticky Notes"
         base.mkdir(parents=True, exist_ok=True)
-        return base / "notes_data.json"
+        new_file = base / "notes_data.json"
+        # The app was called "Trozovka Notes" up to v1.3.1. Bring those notes over once;
+        # the old file is left where it was, as a backup.
+        old_file = root / "Trozovka Notes" / "notes_data.json"
+        if not new_file.exists() and old_file.is_file():
+            try:
+                shutil.copy2(old_file, new_file)
+            except OSError:
+                pass
+        return new_file
     return Path(__file__).resolve().parent.parent / "notes_data.json"
 
 
