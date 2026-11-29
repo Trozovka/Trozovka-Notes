@@ -25,7 +25,7 @@ only float above other Linux windows — it cannot overlay native Windows
 applications. This app must be run with a **Windows** Python interpreter,
 even if the source lives on WSL.
 
-## Setup & run
+## How to install and use
 
 Two ways to run it — **use the download if you just want to see it
 working**; use source if you want to read or modify the code.
