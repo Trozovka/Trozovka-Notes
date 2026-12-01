@@ -1,47 +1,58 @@
 # Simple Sticky Notes
 
-A Windows desktop app for frameless, always-on-top sticky notes — they float
-above every other window, like the built-in Windows Sticky Notes, but with
-richer text formatting: an explicit font-size dropdown (10–72) alongside
-Bold and Italic. Built as a personal tool after none of the existing
-open-source alternatives combined a redistributable license with that
-feature set — see [Design notes](#design-notes) for what was evaluated and
-why this wasn't forked from any of them.
+Sticky notes for Windows that stay on top of every other window. Like the Sticky Notes that come with Windows, with more text formatting: bold, italic and a font size list from 10 to 72. Free, offline, no account.
+
+By John Winsome Munar, Master Mariner.
 
 ![Simple Sticky Notes screenshot](docs/screenshot.png)
 
-## Tech stack
+---
 
-- **Python 3.12 + PySide6 (Qt)** — chosen over WPF/C# for consistency with
-  the rest of this author's projects, and over Tkinter for far easier
-  rich-text (`QTextEdit`) and modern styling support.
-- No database, no cloud sync, no account, no Docker — notes are stored in a
-  local `notes_data.json` (source runs) or `%LOCALAPPDATA%\Simple Sticky Notes\`
-  (packaged `.exe`). Notes saved by older versions are copied over automatically on first start.
+## For users
 
-**Why this must run as a native Windows process:** "always on top of any
-app" is an OS-level window property. A Linux GUI app (even via WSLg) can
-only float above other Linux windows — it cannot overlay native Windows
-applications. This app must be run with a **Windows** Python interpreter,
-even if the source lives on WSL.
+### What it does
 
-## How to install and use
+- Several notes at once. Each is its own small window that you can drag and resize from any edge or corner.
+- Notes stay on top of any other Windows program.
+- Bold, italic, and font sizes from 10 to 72.
+- Seven note colours: yellow, green, pink, purple, blue, gray, charcoal.
+- Saves by itself. Text, formatting, position, size and colour come back the next time you open it.
+- An icon in the notification area (next to the clock): new note, show all notes, quit.
+- Nothing leaves your computer. No internet, no account, no cloud.
 
-Two ways to run it — **use the download if you just want to see it
-working**; use source if you want to read or modify the code.
+### How to install
 
-### Option A: Download (recommended for just trying it out)
+1. Download `Simple Sticky Notes.exe` from the [latest release](https://github.com/Trozovka/simple-sticky-notes/releases/latest).
+2. Double-click it. Nothing else needs to be installed.
+3. If Windows shows "Windows protected your PC", click **More info**, then **Run anyway**. This appears because the program is not signed.
 
-Grab `Simple Sticky Notes.exe` from the [latest release](https://github.com/Trozovka/simple-sticky-notes/releases/latest)
-and double-click it — no Python install required.
+### How to use
 
-It's an unsigned executable, so on first run Windows SmartScreen may show
-"Windows protected your PC." Click **More info → Run anyway** to launch it.
+- The app has no button on the taskbar. Use its icon in the notification area to make a new note or bring all notes to the front.
+- Type in a note. Select text and use the buttons on the note for bold, italic and size.
+- Drag a note by its top. Drag an edge or corner to resize it.
+- Close the app from the icon in the notification area. Your notes are kept.
 
-### Option B: Run from source
+### Desktop shortcut (optional)
 
-Requires Python 3.12+ **installed on Windows** (not inside WSL/Linux — see
-"Tech stack" above).
+Run `create-desktop-shortcut.ps1` once in Windows PowerShell to put a "Simple Sticky Notes" icon on the Desktop. `remove-desktop-shortcut.ps1` takes it away again.
+
+The app does not start with Windows, on purpose. An earlier version added itself to the Startup folder; Bitdefender treated that as suspicious and shut the app down together with everything running beside it. A plain Desktop shortcut avoids that.
+
+---
+
+## For developers
+
+### Tech stack
+
+- **Python 3.12 and PySide6 (Qt).** Chosen over WPF/C# to stay in line with the author's other projects, and over Tkinter because rich text (`QTextEdit`) and styling are much easier.
+- No database and no sync. Notes are kept in a local `notes_data.json` when run from source, or in `%LOCALAPPDATA%\Simple Sticky Notes\` for the packaged `.exe`. Notes saved by older versions are copied over on first start.
+
+**It must run as a native Windows process.** "Always on top of any app" is a property of the Windows window manager. A Linux GUI app, even through WSLg, can only float above other Linux windows. Run it with a Windows Python interpreter, even if the source sits on WSL.
+
+### Run from source
+
+Needs Python 3.12 or newer installed on Windows (not inside WSL).
 
 ```
 git clone https://github.com/Trozovka/simple-sticky-notes.git
@@ -50,56 +61,26 @@ pip install -r requirements.txt
 python main.py
 ```
 
-To build your own `.exe` instead of downloading the release, run
-`build-exe.ps1` — output lands in `dist\Simple Sticky Notes.exe`.
+To build your own `.exe`, run `build-exe.ps1`. The result is `dist\Simple Sticky Notes.exe`.
 
-Either way, the app has no window chrome in the taskbar by design (it's a
-floating utility, like the real Sticky Notes) — use the tray icon in the
-notification area to create new notes or bring all notes to the front.
+### Design notes
 
-### Desktop shortcut
+Before any code was written, existing open-source sticky-note projects were looked at:
 
-Run `create-desktop-shortcut.ps1` once from Windows PowerShell to add a
-"Simple Sticky Notes" icon to the Desktop — double-click it to launch the app.
-`remove-desktop-shortcut.ps1` deletes it again.
-
-This is launch-on-demand only, by design: an earlier version of this script
-registered the app to auto-launch at Windows login via the Startup folder,
-but Bitdefender's behavior blocker flagged that as malicious persistence
-and shut down the app along with everything else running alongside it
-(including WSL). A plain Desktop shortcut avoids that entirely.
-
-## Features
-
-- Multiple independent note windows — frameless, rounded, draggable, and
-  resizable from any edge or corner
-- Always-on-top: notes float above any other Windows application
-- Rich text formatting: **Bold**, *Italic*, and a font-size dropdown (10–72)
-- Color picker with 7 note colors (yellow, green, pink, purple, blue, gray, charcoal)
-- Autosave: content, formatting, position, size, and color persist locally and reload on relaunch
-- System tray icon: new note, show all notes, quit
-
-## Design notes
-
-Before writing any code, existing open-source sticky-note projects were
-searched and evaluated:
-
-| Project | Why it wasn't forked |
+| Project | Why it was not forked |
 |---|---|
-| PaperTodo (WPF, 1.4k★) | Feature-rich (font/size/bold/colors) but licensed under PolyForm Noncommercial — not a redistributable open-source license |
-| PinnyNotes (WPF, GPL-2.0) | Real always-on-top implementation, but a plain-text power-user tool with no bold/italic/font-size formatting |
-| li-zheng-hao/StickyNotes (MIT) | Abandoned since 2023 |
-| NoteBot | No LICENSE file at all |
-| Playork/StickyNotes | Web app (Vue) — can't achieve OS-level always-on-top |
+| PaperTodo (WPF) | Has font, size, bold and colours, but its licence is PolyForm Noncommercial, which does not allow free redistribution |
+| PinnyNotes (WPF, GPL-2.0) | A real always-on-top implementation, but plain text only: no bold, italic or font size |
+| li-zheng-hao/StickyNotes (MIT) | Not maintained since 2023 |
+| NoteBot | No LICENSE file |
+| Playork/StickyNotes | A web app (Vue), which cannot stay on top at the level of the operating system |
 
-None were both properly open-source and a close feature match, so this was
-built independently. PinnyNotes' `Topmost` window approach informed the
-general architecture (not its code).
+None was both open source and close in features, so this was written from scratch. PinnyNotes' `Topmost` window approach informed the general design, not its code.
 
-## Author
-
-**John Winsome Munar, Master Mariner**
+---
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Copyright (c) 2026 John Winsome Munar.
+MIT, see [LICENSE](LICENSE). Copyright (c) 2026 John Winsome Munar.
+
+Keywords: sticky notes Windows, always on top notes, open source sticky notes, rich text notes, offline notes, Python PySide6.
