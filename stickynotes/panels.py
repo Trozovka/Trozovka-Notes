@@ -1,6 +1,7 @@
 """Notes List, Settings, and About panels — everything that isn't an individual note window."""
 
 import webbrowser
+from stickynotes import __version__
 from html.parser import HTMLParser
 
 from PySide6.QtCore import Qt
@@ -253,6 +254,10 @@ class AboutDialog(QDialog):
         body.setWordWrap(True)
         body.setAlignment(Qt.AlignCenter)
         layout.addWidget(body)
+
+        version = QLabel(f"Version {__version__}")
+        version.setAlignment(Qt.AlignCenter)
+        layout.addWidget(version)
 
         link = QLabel(
             '<a href="https://captainmunar.com">Website: captainmunar.com</a><br>'
