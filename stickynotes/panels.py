@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QToolButton,
     QVBoxLayout,
     QWidget,
+    QSizePolicy,
 )
 
 from .palette import DEFAULT_COLOR, PALETTE
@@ -118,6 +119,7 @@ class NotesListPanel(QWidget):
 
         self.list_widget = QListWidget()
         self.list_widget.setSelectionMode(QAbstractItemView.NoSelection)
+        self.list_widget.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         layout.addWidget(self.list_widget)
 
     def _new_clicked(self):
@@ -144,6 +146,9 @@ class NotesListPanel(QWidget):
             row_layout.addWidget(swatch)
 
             text_label = QLabel(_snippet(note.get("html", "")))
+            # The text gives way on a narrow list, so the bin is always in view.
+            text_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            text_label.setMinimumWidth(0)
             row_layout.addWidget(text_label, 1)
 
             delete_btn = QToolButton()

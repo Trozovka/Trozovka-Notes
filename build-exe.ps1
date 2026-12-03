@@ -5,6 +5,6 @@
 $ErrorActionPreference = "Stop"
 
 python -m pip install --quiet pyinstaller
-python -m PyInstaller --onefile --windowed --icon assets\app.ico --name "Simple Sticky Notes" main.py
+python -m PyInstaller --onefile --windowed --icon assets\app.ico --add-data "assets\fonts;assets\fonts" --name "Simple Sticky Notes" main.py
 
 Write-Host "Built: dist\Simple Sticky Notes.exe"

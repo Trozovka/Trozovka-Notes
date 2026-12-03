@@ -4,7 +4,7 @@ import time
 import uuid
 
 from PySide6.QtCore import QEvent, Qt, Signal
-from PySide6.QtGui import QAction, QFont, QTextCharFormat
+from PySide6.QtGui import QAction, QFont, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -18,11 +18,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .fonts import NOTE_FONT_FAMILY, NOTE_FONT_SIZE
 from .palette import DEFAULT_COLOR, PALETTE
 
 FONT_SIZES = [10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72]
-DEFAULT_FONT_SIZE = 12
-DEFAULT_FONT_FAMILY = "Calibri"
+DEFAULT_FONT_SIZE = NOTE_FONT_SIZE
+DEFAULT_FONT_FAMILY = NOTE_FONT_FAMILY
+OLD_DEFAULT_FONT_SIZE = 12  # up to v1.4.0 (Calibri 12)
+FONT_VERSION = 2
 
 
 class _Header(QWidget):
@@ -74,7 +77,7 @@ class NoteWindow(QWidget):
         self.setWindowFlags(self._window_flags())
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_DeleteOnClose)
-        self.setMinimumSize(200, 180)
+        self.setMinimumSize(220, 180)
         self.resize(data.get("width", 260), data.get("height", 260))
         if "x" in data and "y" in data:
             self.move(data["x"], data["y"])
@@ -85,6 +88,7 @@ class NoteWindow(QWidget):
 
         if data.get("html"):
             self.body.setHtml(data["html"])
+        self._use_note_font(first_time=data.get("font_v") != FONT_VERSION and bool(data))
         self._select_font_size(self._preferred_font_size)
 
         self.body.textChanged.connect(self.request_save)
@@ -137,10 +141,10 @@ class NoteWindow(QWidget):
 
         self.pin_btn = QToolButton(self.header)
         self.pin_btn.setText("📌")
-        self.pin_btn.setFont(header_icon_font)
+        # The plain (one-colour) pin sign, so the button can show on and off by its colours.
+        self.pin_btn.setFont(QFont("Segoe UI Symbol", 13))
         self.pin_btn.setCheckable(True)
         self.pin_btn.setChecked(self._always_on_top)
-        self.pin_btn.setToolTip("Always on top of other windows (click to turn off)")
         layout.addWidget(self.pin_btn)
         self.pin_btn.clicked.connect(self._toggle_pin)
 
@@ -163,7 +167,7 @@ class NoteWindow(QWidget):
         self.close_btn = QToolButton(self.header)
         self.close_btn.setText("✕")
         self.close_btn.setFont(header_icon_font)
-        self.close_btn.setToolTip("Close (the note is kept — right-click for delete)")
+        self.close_btn.setToolTip("Close (the note is kept; the bin below deletes it)")
         layout.addWidget(self.close_btn)
         self.close_btn.clicked.connect(self.close)
 
@@ -198,14 +202,51 @@ class NoteWindow(QWidget):
         self.size_combo.setFont(QFont("Segoe UI", 10))
         for size in FONT_SIZES:
             self.size_combo.addItem(str(size), size)
-        self.size_combo.setFixedWidth(72)
+        self.size_combo.setFixedWidth(64)
         self.size_combo.setMinimumHeight(26)
         self.size_combo.currentIndexChanged.connect(self._apply_font_size)
         layout.addWidget(self.size_combo)
 
         layout.addStretch(1)
 
+        # The bin sits in the corner of every note, also at the smallest size.
+        self.delete_btn = QToolButton(self.toolbar)
+        self.delete_btn.setText("🗑")
+        self.delete_btn.setFont(QFont("Segoe UI", 12))
+        self.delete_btn.setToolTip("Delete this note")
+        self.delete_btn.clicked.connect(lambda: self.delete_requested.emit(self.note_id))
+        layout.addWidget(self.delete_btn)
+
         return self.toolbar
+
+    # ---------- the note font ----------
+    def _use_note_font(self, first_time=False):
+        """Every note is written in the note font. A note saved by an older
+        version (Calibri 12) is moved to it once; sizes the user chose are kept."""
+        doc = self.body.document()
+        doc.setDefaultFont(QFont(DEFAULT_FONT_FAMILY, DEFAULT_FONT_SIZE))
+        cursor = QTextCursor(doc)
+        cursor.select(QTextCursor.Document)
+        fmt = QTextCharFormat()
+        fmt.setFontFamilies([DEFAULT_FONT_FAMILY])
+        if first_time and self._preferred_font_size == OLD_DEFAULT_FONT_SIZE:
+            sizes = set()
+            block = doc.begin()
+            while block.isValid():
+                it = block.begin()
+                while not it.atEnd():
+                    sizes.add(int(it.fragment().charFormat().fontPointSize()))
+                    it += 1
+                block = block.next()
+            if sizes <= {0, OLD_DEFAULT_FONT_SIZE}:
+                fmt.setFontPointSize(DEFAULT_FONT_SIZE)
+                self._preferred_font_size = DEFAULT_FONT_SIZE
+        cursor.mergeCharFormat(fmt)
+        # what is typed next, also into an empty note, uses the same font
+        typing = QTextCharFormat()
+        typing.setFontFamilies([DEFAULT_FONT_FAMILY])
+        typing.setFontPointSize(self._preferred_font_size)
+        self.body.mergeCurrentCharFormat(typing)
 
     # ---------- always-on-top toggle ----------
     def _window_flags(self):
@@ -214,8 +255,37 @@ class NoteWindow(QWidget):
             flags |= Qt.WindowStaysOnTopHint
         return flags
 
+    def _show_pin_state(self):
+        """Pinned: a dark button with a light pin. Not pinned: a pale pin in a dashed frame."""
+        on = self._always_on_top
+        colors = PALETTE.get(self._color_key, PALETTE[DEFAULT_COLOR])
+        self.pin_btn.setToolTip(
+            "Pinned: this note stays on top of other windows. Click to unpin."
+            if on
+            else "Not pinned: other windows can cover this note. Click to pin it on top."
+        )
+        if on:
+            self.pin_btn.setStyleSheet(
+                f"QToolButton {{ color: {colors['body']}; background-color: {colors['text']};"
+                f" border: 2px solid {colors['text']}; border-radius: 5px; padding: 1px 5px; }}"
+                f"QToolButton:hover {{ background-color: {self._tint(colors['text'], 200)}; }}"
+            )
+        else:
+            self.pin_btn.setStyleSheet(
+                f"QToolButton {{ color: {self._tint(colors['text'], 110)}; background-color: transparent;"
+                f" border: 2px dashed {self._tint(colors['text'], 90)}; border-radius: 5px; padding: 1px 5px; }}"
+                f"QToolButton:hover {{ background-color: {self._tint(colors['text'], 40)}; }}"
+            )
+
+    def _fit_header(self):
+        """On a narrow note the title steps aside, so every button stays in view."""
+        buttons = (self.pin_btn, self.new_btn, self.notes_list_btn, self.close_btn)
+        room = self.width() - sum(b.sizeHint().width() + 6 for b in buttons) - 24
+        self.title_label.setVisible(room >= self.title_label.sizeHint().width())
+
     def _toggle_pin(self):
         self._always_on_top = self.pin_btn.isChecked()
+        self._show_pin_state()
         pos, size = self.pos(), self.size()
         self.setWindowFlags(self._window_flags())
         self.resize(size)
@@ -327,8 +397,9 @@ class NoteWindow(QWidget):
             f"QToolButton:pressed {{ background-color: {tint_pressed}; }}"
             f"QToolButton:checked {{ background-color: {tint_hover}; }}"
         )
-        for btn in (self.pin_btn, self.new_btn, self.notes_list_btn, self.close_btn, self.bold_btn, self.italic_btn):
+        for btn in (self.new_btn, self.notes_list_btn, self.close_btn, self.bold_btn, self.italic_btn, self.delete_btn):
             btn.setStyleSheet(button_qss)
+        self._show_pin_state()
 
         self.title_label.setStyleSheet(f"color: {colors['text']}; background: transparent;")
         self.body.setStyleSheet(f"background: transparent; border: none; color: {colors['text']};")
@@ -387,11 +458,18 @@ class NoteWindow(QWidget):
         # subsequently typed text, silently drop back to the base 12pt
         # instead of whatever size the user had actually chosen.
         size = int(fmt.fontPointSize())
-        if size <= 0:
-            size = self._preferred_font_size
+        families = fmt.fontFamilies() or []
+        if not self.body.textCursor().hasSelection() and (size <= 0 or DEFAULT_FONT_FAMILY not in families):
+            # The same after everything in the note was deleted: the font and
+            # the chosen size stay.
+            if size <= 0:
+                size = self._preferred_font_size
             fix_fmt = QTextCharFormat()
             fix_fmt.setFontPointSize(size)
+            fix_fmt.setFontFamilies([DEFAULT_FONT_FAMILY])
             self.body.mergeCurrentCharFormat(fix_fmt)
+        elif size <= 0:
+            size = self._preferred_font_size
         self._select_font_size(size)
 
     def _select_font_size(self, size):
@@ -406,6 +484,7 @@ class NoteWindow(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self._fit_header()
         self.request_save()
 
     def to_dict(self):
@@ -418,6 +497,7 @@ class NoteWindow(QWidget):
             "width": self.width(),
             "height": self.height(),
             "font_size": self._preferred_font_size,
+            "font_v": FONT_VERSION,
             "always_on_top": self._always_on_top,
             "updated_at": time.time(),
         }
