@@ -2,7 +2,7 @@
 
 Sticky notes for Windows that stay on top of every other window. Like the Sticky Notes that come with Windows, with more text formatting: bold, italic and a font size list from 10 to 72. Free, offline, no account.
 
-By John Winsome Munar, Master Mariner.
+By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.com) · [GitHub](https://github.com/Trozovka)
 
 ![Simple Sticky Notes screenshot](docs/screenshot.png)
 

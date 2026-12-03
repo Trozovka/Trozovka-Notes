@@ -250,6 +250,7 @@ class AboutDialog(QDialog):
         layout.addWidget(body)
 
         link = QLabel(
+            '<a href="https://captainmunar.com">Website: captainmunar.com</a><br>'
             '<a href="https://github.com/Trozovka/simple-sticky-notes">'
             "Source code on GitHub</a>"
         )
