@@ -5,10 +5,9 @@ from stickynotes import __version__
 from html.parser import HTMLParser
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QGuiApplication
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -195,9 +194,9 @@ class SettingsDialog(QDialog):
             self.color_combo.setCurrentIndex(idx)
         layout.addWidget(self.color_combo)
 
-        self.confirm_checkbox = QCheckBox("Confirm before deleting a note")
-        self.confirm_checkbox.setChecked(self._settings.get("confirm_before_delete", True))
-        layout.addWidget(self.confirm_checkbox)
+        hint = QLabel("A deleted note can be brought back with Undo for a few seconds.")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
 
         help_btn = QPushButton("Help && Feedback")
         help_btn.clicked.connect(self._open_help)
@@ -219,7 +218,6 @@ class SettingsDialog(QDialog):
         self._on_change(
             {
                 "default_color": self.color_combo.currentData(),
-                "confirm_before_delete": self.confirm_checkbox.isChecked(),
             }
         )
         self.accept()
@@ -271,3 +269,50 @@ class AboutDialog(QDialog):
         close_btn = QPushButton("Close")
         close_btn.clicked.connect(self.accept)
         layout.addWidget(close_btn)
+
+
+class UndoBar(QWidget):
+    """A small bar, "Note deleted.  Undo", shown where the deleted note was.
+    It is its own window, so it also works when no note is left open."""
+
+    def __init__(self, on_undo):
+        super().__init__(None, Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WA_ShowWithoutActivating)
+        self.setWindowTitle("Note deleted")
+        self.setObjectName("undoBar")
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setStyleSheet(
+            "#undoBar { background: #2B2B2B; border: 1px solid #555555; }"
+            "QLabel { color: #F2F2F2; font-size: 10pt; }"
+            "QPushButton { color: #FFE066; background: transparent; border: none;"
+            " font-size: 10pt; font-weight: bold; padding: 4px 8px; }"
+            "QPushButton:hover { text-decoration: underline; }"
+        )
+        row = QHBoxLayout(self)
+        row.setContentsMargins(14, 8, 8, 8)
+        row.setSpacing(12)
+        self.label = QLabel("Note deleted.")
+        row.addWidget(self.label)
+        self.undo_btn = QPushButton("Undo")
+        self.undo_btn.setCursor(Qt.PointingHandCursor)
+        self.undo_btn.setToolTip("Bring the note back")
+        self.undo_btn.clicked.connect(on_undo)
+        row.addWidget(self.undo_btn)
+
+    def show_at(self, anchor):
+        """anchor: the rectangle of the deleted note (or of the Notes List)."""
+        self.adjustSize()
+        screen = QGuiApplication.screenAt(anchor.center()) if anchor is not None else None
+        screen = screen or QGuiApplication.primaryScreen()
+        area = screen.availableGeometry()
+        if anchor is not None:
+            x = anchor.center().x() - self.width() // 2
+            y = anchor.center().y() - self.height() // 2
+        else:
+            x = area.center().x() - self.width() // 2
+            y = area.bottom() - self.height() - 60
+        x = max(area.left() + 8, min(x, area.right() - self.width() - 8))
+        y = max(area.top() + 8, min(y, area.bottom() - self.height() - 8))
+        self.move(x, y)
+        self.show()
+        self.raise_()

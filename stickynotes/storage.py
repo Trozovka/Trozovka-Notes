@@ -8,7 +8,6 @@ from pathlib import Path
 
 DEFAULT_SETTINGS = {
     "default_color": "yellow",
-    "confirm_before_delete": True,
 }
 
 

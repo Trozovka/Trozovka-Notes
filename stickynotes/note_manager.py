@@ -9,14 +9,15 @@ surviving a restart; only an explicit delete removes it from `all_notes`.
 
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
-from PySide6.QtWidgets import QMenu, QMessageBox, QSystemTrayIcon
+from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from .note_window import NoteWindow
 from .palette import DEFAULT_COLOR
-from .panels import AboutDialog, NotesListPanel, SettingsDialog
+from .panels import AboutDialog, NotesListPanel, SettingsDialog, UndoBar
 from .storage import NoteStore
 
 SAVE_DEBOUNCE_MS = 600
+UNDO_MS = 8000  # how long "Note deleted. Undo" stays
 
 
 def _tray_icon():
@@ -48,6 +49,15 @@ class NoteManager:
 
         self._settings_dialog = None
         self._about_dialog = None
+
+        # Deleted notes that Undo can still bring back, newest last:
+        # (note dict, place in the list, was its window open).
+        self._deleted = []
+        self._undo_bar = None
+        self._undo_timer = QTimer()
+        self._undo_timer.setSingleShot(True)
+        self._undo_timer.setInterval(UNDO_MS)
+        self._undo_timer.timeout.connect(self._forget_deleted)
 
         self._build_tray()
 
@@ -136,24 +146,57 @@ class NoteManager:
         self._schedule_save()
 
     def delete_note(self, note_id):
-        if self.settings.get("confirm_before_delete", True):
-            parent = self.notes.get(note_id)
-            reply = QMessageBox.question(
-                parent,
-                "Delete note?",
-                "This note will be permanently deleted. This can't be undone.",
-                QMessageBox.Yes | QMessageBox.No,
-                QMessageBox.No,
-            )
-            if reply != QMessageBox.Yes:
-                return
-        self.all_notes.pop(note_id, None)
+        """The note goes at once, with no question. "Note deleted. Undo" then
+        stays for a few seconds and brings it back exactly as it was."""
+        if note_id not in self.all_notes:
+            return
         widget = self.notes.pop(note_id, None)
+        if widget is not None:
+            self.all_notes[note_id] = widget.to_dict()  # the latest text, place and size
+        place = list(self.all_notes).index(note_id)
+        data = self.all_notes.pop(note_id)
+        self._deleted.append((data, place, widget is not None))
+        anchor = widget.geometry() if widget is not None else None
+        if anchor is None and self._notes_list is not None and self._notes_list.isVisible():
+            anchor = self._notes_list.geometry()
         if widget is not None:
             widget.close()
         if self.last_active_id == note_id:
             self.last_active_id = next(iter(self.all_notes), None)
         self._schedule_save()
+        self._show_undo_bar(anchor)
+
+    def _show_undo_bar(self, anchor):
+        if self._undo_bar is None:
+            self._undo_bar = UndoBar(on_undo=self.undo_delete)
+        self._undo_bar.show_at(anchor)
+        self._undo_timer.start()
+
+    def undo_delete(self):
+        if not self._deleted:
+            return None
+        data, place, was_open = self._deleted.pop()
+        items = list(self.all_notes.items())
+        items.insert(min(place, len(items)), (data["id"], data))
+        self.all_notes = dict(items)
+        note = None
+        if was_open:
+            note = self._add_note(note_id=data["id"], data=data)
+            self.all_notes[data["id"]] = data  # keep the saved copy untouched
+        self._schedule_save()
+        if self._notes_list is not None and self._notes_list.isVisible():
+            self._notes_list.refresh()
+        if self._deleted:
+            self._undo_timer.start()  # an earlier deleted note can still come back
+        else:
+            self._forget_deleted()
+        return note
+
+    def _forget_deleted(self):
+        self._undo_timer.stop()
+        self._deleted.clear()
+        if self._undo_bar is not None:
+            self._undo_bar.hide()
 
     # ---------- autosave ----------
     def _on_note_changed(self, note_id):

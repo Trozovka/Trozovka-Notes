@@ -31,6 +31,7 @@ By John Winsome Munar, Master Mariner. [captainmunar.com](https://captainmunar.c
 - The app has no button on the taskbar. Use its icon in the notification area to make a new note or bring all notes to the front.
 - Type in a note. Select text and use the buttons on the note for bold, italic and size.
 - Drag a note by its top. Drag an edge or corner to resize it.
+- The bin on a note deletes it at once. "Note deleted. Undo" then shows for 8 seconds: click **Undo** and the note is back as it was.
 - Close the app from the icon in the notification area. Your notes are kept.
 
 ### Desktop shortcut (optional)
